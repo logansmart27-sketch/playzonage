@@ -1,0 +1,167 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Space Battle | PlayZone</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: #080d1c;
+  color: white;
+  font-family: Arial, sans-serif;
+  text-align: center;
+}
+h1 { color: #50aaff; margin: 18px 0 5px; }
+p { color: #b8c5dc; }
+canvas {
+  display: block;
+  margin: 15px auto;
+  width: min(94vw, 600px);
+  height: auto;
+  background: #030713;
+  border: 2px solid #2864a8;
+  border-radius: 12px;
+}
+button {
+  background: #1769d2;
+  color: white;
+  border: 0;
+  border-radius: 8px;
+  padding: 12px 20px;
+  font-size: 16px;
+  cursor: pointer;
+  margin: 5px;
+}
+</style>
+</head>
+<body>
+<h1>SPACE BATTLE</h1>
+<p>Move with A/D or arrow keys. Press SPACE to shoot!</p>
+<canvas id="game" width="600" height="450"></canvas>
+<h2 id="score">Score: 0</h2>
+<button onclick="startGame()">Start / Restart</button>
+<p>Destroy the enemy ships and get the highest score!</p>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+const scoreText = document.getElementById("score");
+
+let player, bullets, enemies, score, keys, running;
+let lastSpawn = 0;
+
+function startGame() {
+  player = { x: 280, y: 390, w: 40, h: 30 };
+  bullets = [];
+  enemies = [];
+  score = 0;
+  keys = {};
+  running = true;
+  lastSpawn = 0;
+  scoreText.textContent = "Score: 0";
+  requestAnimationFrame(loop);
+}
+
+document.addEventListener("keydown", e => {
+  keys[e.key.toLowerCase()] = true;
+  if (e.code === "Space") e.preventDefault();
+});
+document.addEventListener("keyup", e => {
+  keys[e.key.toLowerCase()] = false;
+});
+
+function drawShip(x, y, colour) {
+  ctx.fillStyle = colour;
+  ctx.beginPath();
+  ctx.moveTo(x + 20, y);
+  ctx.lineTo(x + 40, y + 30);
+  ctx.lineTo(x + 20, y + 23);
+  ctx.lineTo(x, y + 30);
+  ctx.closePath();
+  ctx.fill();
+}
+
+function loop(time) {
+  if (!running) return;
+
+  ctx.clearRect(0, 0, 600, 450);
+
+  // Stars
+  ctx.fillStyle = "white";
+  for (let i = 0; i < 45; i++) {
+    let x = (i * 137) % 600;
+    let y = (i * 83 + Math.floor(time / 40)) % 450;
+    ctx.fillRect(x, y, 2, 2);
+  }
+
+  // Player movement
+  if (keys["arrowleft"] || keys["a"]) player.x -= 5;
+  if (keys["arrowright"] || keys["d"]) player.x += 5;
+  player.x = Math.max(0, Math.min(560, player.x));
+
+  drawShip(player.x, player.y, "#42a5ff");
+
+  // Shooting
+  if ((keys[" "] || keys["space"]) && time % 180 < 20) {
+    if (!bullets.length || bullets[bullets.length - 1].y < player.y - 35) {
+      bullets.push({ x: player.x + 19, y: player.y });
+    }
+  }
+
+  bullets.forEach(b => {
+    b.y -= 8;
+    ctx.fillStyle = "#ffe45c";
+    ctx.fillRect(b.x, b.y, 4, 12);
+  });
+  bullets = bullets.filter(b => b.y > 0);
+
+  // Spawn enemies
+  if (time - lastSpawn > 1000) {
+    enemies.push({
+      x: Math.random() * 550,
+      y: -30
+    });
+    lastSpawn = time;
+  }
+
+  enemies.forEach(e => {
+    e.y += 2.2;
+    drawShip(e.x, e.y, "#ff4b67");
+
+    bullets.forEach(b => {
+      if (b.x > e.x && b.x < e.x + 40 &&
+          b.y > e.y && b.y < e.y + 30 && !e.hit) {
+        e.hit = true;
+        b.y = -20;
+        score += 10;
+        scoreText.textContent = "Score: " + score;
+      }
+    });
+
+    if (!e.hit && e.y + 30 >= player.y &&
+        e.x < player.x + 40 && e.x + 40 > player.x) {
+      endGame();
+    }
+    if (e.y > 450) endGame();
+  });
+
+  enemies = enemies.filter(e => !e.hit && e.y < 450);
+
+  if (running) requestAnimationFrame(loop);
+}
+
+function endGame() {
+  running = false;
+  ctx.fillStyle = "white";
+  ctx.font = "38px Arial";
+  ctx.textAlign = "center";
+  ctx.fillText("GAME OVER", 300, 215);
+  ctx.font = "20px Arial";
+  ctx.fillText("Final score: " + score, 300, 255);
+}
+</script>
+</body>
+</html>

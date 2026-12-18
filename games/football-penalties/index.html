@@ -1,0 +1,302 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Penalty Shootout | PlayZone</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: #071426;
+  color: white;
+  font-family: Arial, sans-serif;
+  text-align: center;
+}
+h1 { color: #53aaff; margin: 22px 0 5px; }
+p { color: #c5d3e5; }
+.game {
+  width: min(94vw, 720px);
+  margin: 15px auto;
+}
+canvas {
+  width: 100%;
+  display: block;
+  background: #142d42;
+  border: 2px solid #438acb;
+  border-radius: 12px;
+  touch-action: none;
+  cursor: crosshair;
+}
+.meter {
+  height: 20px;
+  background: #263b52;
+  border-radius: 20px;
+  overflow: hidden;
+  margin: 12px 0;
+}
+#power {
+  width: 0%;
+  height: 100%;
+  background: linear-gradient(90deg,#35d66b,#ffe34d,#ff4949);
+}
+button {
+  border: 0;
+  border-radius: 9px;
+  padding: 13px 24px;
+  background: #1878e8;
+  color: white;
+  font-size: 17px;
+  font-weight: bold;
+  cursor: pointer;
+  margin: 8px;
+}
+#message { min-height: 28px; font-weight: bold; }
+.small { font-size: 13px; color: #91a9c5; }
+</style>
+</head>
+<body>
+<h1>⚽ PENALTY SHOOTOUT</h1>
+<p>Aim your shot, hold to build power, then release!</p>
+
+<div class="game">
+  <canvas id="pitch" width="700" height="480"></canvas>
+
+  <div style="display:flex;justify-content:space-between">
+    <strong id="score">Goals: 0</strong>
+    <strong id="attempts">Shot: 0 / 5</strong>
+  </div>
+
+  <p style="margin-bottom:4px">SHOT POWER</p>
+  <div class="meter"><div id="power"></div></div>
+
+  <p id="message">Click and hold on the goal to aim and charge your shot.</p>
+  <p class="small">Move your pointer left or right to aim. Hold longer for more power. Release to shoot!</p>
+  <button onclick="restart()">Restart shootout</button>
+</div>
+
+<script>
+const canvas = document.getElementById("pitch");
+const ctx = canvas.getContext("2d");
+const powerBar = document.getElementById("power");
+const message = document.getElementById("message");
+
+let goals = 0;
+let shots = 0;
+let keeperX = 350;
+let keeperDirection = 1;
+let charging = false;
+let chargeStart = 0;
+let aimX = 350;
+let power = 0;
+let ball = null;
+let gameOver = false;
+let result = "";
+let lastTime = 0;
+
+function pointerPosition(e) {
+  const r = canvas.getBoundingClientRect();
+  return {
+    x: (e.clientX - r.left) * 700 / r.width,
+    y: (e.clientY - r.top) * 480 / r.height
+  };
+}
+
+function startCharge(e) {
+  if (gameOver || ball || charging) return;
+  const p = pointerPosition(e);
+  if (p.y > 315) return;
+  charging = true;
+  chargeStart = performance.now();
+  aimX = Math.max(120, Math.min(580, p.x));
+  canvas.setPointerCapture(e.pointerId);
+  message.textContent = "Charging... release to shoot!";
+}
+
+function moveAim(e) {
+  if (!charging) return;
+  const p = pointerPosition(e);
+  aimX = Math.max(120, Math.min(580, p.x));
+}
+
+function shoot() {
+  if (!charging || ball || gameOver) return;
+  charging = false;
+  power = Math.min(100, (performance.now() - chargeStart) / 18);
+  power = Math.max(12, power);
+  powerBar.style.width = power + "%";
+  shots++;
+
+  const targetX = aimX;
+  const targetY = 100 + (100 - power) * 0.9;
+
+  ball = {
+    x: 350, y: 410,
+    startX: 350, startY: 410,
+    targetX, targetY,
+    progress: 0,
+    speed: 0.018 + power * 0.00015
+  };
+  result = "";
+  message.textContent = "SHOT!";
+  updateScore();
+}
+
+canvas.addEventListener("pointerdown", startCharge);
+canvas.addEventListener("pointermove", moveAim);
+canvas.addEventListener("pointerup", shoot);
+canvas.addEventListener("pointercancel", shoot);
+
+function updateScore() {
+  document.getElementById("score").textContent = "Goals: " + goals;
+  document.getElementById("attempts").textContent =
+    "Shot: " + shots + " / 5";
+}
+
+function restart() {
+  goals = 0;
+  shots = 0;
+  keeperX = 350;
+  ball = null;
+  charging = false;
+  gameOver = false;
+  result = "";
+  power = 0;
+  powerBar.style.width = "0%";
+  message.textContent = "Click and hold on the goal to aim and charge your shot.";
+  updateScore();
+}
+
+function drawGoal() {
+  // Pitch
+  ctx.fillStyle = "#237c48";
+  ctx.fillRect(0, 0, 700, 480);
+
+  ctx.strokeStyle = "rgba(255,255,255,.35)";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(350, 220, 110, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Goal net
+  ctx.fillStyle = "#dce8ee";
+  ctx.fillRect(90, 55, 520, 250);
+  ctx.fillStyle = "#d9e5ec";
+  ctx.fillRect(105, 70, 490, 225);
+
+  ctx.strokeStyle = "#9bafbd";
+  ctx.lineWidth = 2;
+  for (let x = 115; x < 600; x += 25) {
+    ctx.beginPath(); ctx.moveTo(x,70); ctx.lineTo(x,295); ctx.stroke();
+  }
+  for (let y = 80; y < 300; y += 25) {
+    ctx.beginPath(); ctx.moveTo(105,y); ctx.lineTo(595,y); ctx.stroke();
+  }
+
+  // Goal frame
+  ctx.strokeStyle = "white";
+  ctx.lineWidth = 12;
+  ctx.strokeRect(90, 55, 520, 250);
+
+  // Keeper
+  ctx.fillStyle = "#f2c94c";
+  ctx.fillRect(keeperX - 34, 210, 68, 65);
+  ctx.fillStyle = "#f0c6a0";
+  ctx.beginPath(); ctx.arc(keeperX, 190, 20, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = "#182c45";
+  ctx.fillRect(keeperX - 50, 230, 16, 45);
+  ctx.fillRect(keeperX + 34, 230, 16, 45);
+  ctx.fillStyle = "#172c45";
+  ctx.fillRect(keeperX - 25, 275, 20, 35);
+  ctx.fillRect(keeperX + 5, 275, 20, 35);
+
+  // Aim indicator
+  if (charging) {
+    ctx.strokeStyle = "#ffe45c";
+    ctx.lineWidth = 4;
+    ctx.setLineDash([9, 7]);
+    ctx.beginPath();
+    ctx.moveTo(350, 410);
+    ctx.lineTo(aimX, 115);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = "#ffe45c";
+    ctx.beginPath();
+    ctx.arc(aimX, 115, 10, 0, Math.PI*2);
+    ctx.fill();
+  }
+
+  // Ball
+  const bx = ball ? ball.x : 350;
+  const by = ball ? ball.y : 410;
+  const radius = ball ? Math.max(5, 13 - ball.progress * 7) : 13;
+  ctx.fillStyle = "white";
+  ctx.beginPath(); ctx.arc(bx, by, radius, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = "#18202b";
+  ctx.beginPath(); ctx.arc(bx, by, radius * .35, 0, Math.PI*2); ctx.fill();
+
+  // Result text
+  if (result) {
+    ctx.fillStyle = "rgba(0,0,0,.65)";
+    ctx.fillRect(190, 165, 320, 65);
+    ctx.fillStyle = "white";
+    ctx.font = "bold 36px Arial";
+    ctx.textAlign = "center";
+    ctx.fillText(result, 350, 210);
+  }
+}
+
+function update(dt) {
+  if (!gameOver && !ball) {
+    keeperX += keeperDirection * 2.1 * dt;
+    if (keeperX > 535 || keeperX < 165) keeperDirection *= -1;
+  }
+
+  if (charging) {
+    power = Math.min(100, (performance.now() - chargeStart) / 18);
+    powerBar.style.width = power + "%";
+  }
+
+  if (ball) {
+    ball.progress += ball.speed * dt;
+    const t = Math.min(1, ball.progress);
+    ball.x = ball.startX + (ball.targetX - ball.startX) * t;
+    ball.y = ball.startY + (ball.targetY - ball.startY) * t
+      - Math.sin(t * Math.PI) * 85;
+
+    if (t >= 1) {
+      const saved = Math.abs(ball.targetX - keeperX) < 58;
+      if (saved) {
+        result = "SAVED!";
+        message.textContent = "The goalkeeper saved it!";
+      } else if (ball.targetY < 85) {
+        result = "TOO HIGH!";
+        message.textContent = "You shot over the bar!";
+      } else {
+        goals++;
+        result = "GOAL!";
+        message.textContent = "GOAL! Great penalty!";
+      }
+      ball = null;
+      updateScore();
+
+      if (shots >= 5) {
+        gameOver = true;
+        message.textContent += " Shootout finished! You scored " + goals + " out of 5.";
+      }
+    }
+  }
+}
+
+function frame(time) {
+  const dt = Math.min(2, (time - (lastTime || time)) / 16.67);
+  lastTime = time;
+  update(dt);
+  drawGoal();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

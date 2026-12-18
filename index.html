@@ -1,0 +1,184 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PlayZone - Free Online Games</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: #0b1020;
+  color: #fff;
+  font-family: Arial, sans-serif;
+}
+header {
+  padding: 22px 7%;
+  background: #111a2e;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid #26324a;
+}
+.logo { font-size: 27px; font-weight: 900; color: #62a5ff; }
+.logo span { color: white; }
+nav a { color: #c4cde0; text-decoration: none; margin-left: 20px; }
+.hero {
+  padding: 65px 7%;
+  background: linear-gradient(120deg,#172b50,#17203b);
+}
+.hero h1 { font-size: clamp(35px,6vw,55px); margin: 0 0 15px; }
+.hero p { color: #bdc9df; font-size: 17px; }
+.search {
+  margin-top: 25px;
+  width: 100%;
+  max-width: 500px;
+  padding: 15px;
+  border-radius: 10px;
+  border: 1px solid #405273;
+  background: #0b1428;
+  color: white;
+  font-size: 16px;
+}
+main { padding: 35px 7%; }
+.categories { display:flex; flex-wrap:wrap; gap:10px; margin:20px 0 30px; }
+.categories button {
+  background:#1c2942;
+  color:white;
+  border:1px solid #344664;
+  padding:10px 17px;
+  border-radius:20px;
+  cursor:pointer;
+}
+.categories button.active, .categories button:hover {
+  background:#347ff0;
+}
+.games {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(210px,1fr));
+  gap:22px;
+}
+.game {
+  background:#151f34;
+  border:1px solid #273652;
+  border-radius:13px;
+  overflow:hidden;
+  transition:transform .2s;
+}
+.game:hover { transform:translateY(-5px); }
+.game img { width:100%; height:145px; object-fit:cover; }
+.game-info { padding:15px; }
+.game-info h3 { margin:0 0 8px; }
+.game-info p { color:#9eacc5; font-size:14px; }
+.tag { color:#72adff; font-size:12px; }
+.status { color:#9eacc5; font-size:12px; }
+footer {
+  padding:30px 7%;
+  text-align:center;
+  color:#8190aa;
+  border-top:1px solid #26324a;
+  margin-top:50px;
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">PLAY<span>ZONE</span></div>
+  <nav><a href="#">Home</a><a href="#games">Games</a></nav>
+</header>
+
+<section class="hero">
+  <h1>Play. Explore. Have Fun.</h1>
+  <p>Discover your next favourite game. Completely free.</p>
+  <input class="search" id="search" placeholder="Search for games..." />
+</section>
+
+<main id="games">
+  <h2>Explore Games</h2>
+  <div class="categories">
+    <button class="active" data-category="All">All Games</button>
+    <button data-category="Action">Action</button>
+    <button data-category="Racing">Racing</button>
+    <button data-category="Sports">Sports</button>
+    <button data-category="Puzzle">Puzzle</button>
+  </div>
+
+  <div class="games" id="gameGrid">
+    <article class="game" data-category="Racing" data-name="Street Racing">
+      <img src="https://images.unsplash.com/photo-1503376780353-7e6692767b70?w=600" alt="Sports car">
+      <div class="game-info">
+        <span class="tag">RACING</span>
+        <h3>Street Racing</h3>
+        <p>Get ready to race.</p>
+        <span class="status">Coming soon</span>
+      </div>
+    </article>
+
+    <article class="game" data-category="Action" data-name="Space Battle">
+      <img src="https://images.unsplash.com/photo-1462331940025-496dfbfc7564?w=600" alt="Space">
+      <div class="game-info">
+        <span class="tag">ACTION</span>
+        <h3>Space Battle</h3>
+        <p>Explore the galaxy.</p>
+        <span class="status">Coming soon</span>
+      </div>
+    </article>
+
+    <article class="game" data-category="Sports" data-name="Football Challenge">
+      <img src="https://images.unsplash.com/photo-1522778119026-d647f0596c20?w=600" alt="Football stadium">
+      <div class="game-info">
+        <span class="tag">SPORTS</span>
+        <h3>Football Challenge</h3>
+        <p>Take on the challenge.</p>
+        <span class="status">Coming soon</span>
+      </div>
+    </article>
+
+    <article class="game" data-category="Puzzle" data-name="Brain Games">
+      <img src="https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=600" alt="Computer">
+      <div class="game-info">
+        <span class="tag">PUZZLE</span>
+        <h3>Brain Games</h3>
+        <p>Test your thinking.</p>
+        <span class="status">Coming soon</span>
+      </div>
+    </article>
+  </div>
+  <p id="empty" hidden>No games found. Try another search.</p>
+</main>
+
+<footer>© 2026 PlayZone. Your place to play.</footer>
+
+<script>
+let category = "All";
+const search = document.getElementById("search");
+const cards = [...document.querySelectorAll(".game")];
+
+function filterGames() {
+  const query = search.value.toLowerCase();
+  let visible = 0;
+  cards.forEach(card => {
+    const matchesCategory = category === "All" || card.dataset.category === category;
+    const matchesSearch = card.dataset.name.toLowerCase().includes(query);
+    card.hidden = !(matchesCategory && matchesSearch);
+    if (!card.hidden) visible++;
+  });
+  document.getElementById("empty").hidden = visible !== 0;
+}
+
+search.addEventListener("input", filterGames);
+
+document.querySelectorAll(".categories button").forEach(button => {
+  button.addEventListener("click", () => {
+    category = button.dataset.category;
+    document.querySelector(".categories .active").classList.remove("active");
+    button.classList.add("active");
+    filterGames();
+  });
+});
+</script>
+
+</body>
+</html>
